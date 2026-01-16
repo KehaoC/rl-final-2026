@@ -1,0 +1,48 @@
+activation: tanh
+batch_size: 64
+best_reward: !!python/object/apply:numpy._core.multiarray.scalar
+- &id001 !!python/object/apply:numpy.dtype
+  args:
+  - f4
+  - false
+  - true
+  state: !!python/tuple
+  - 3
+  - <
+  - null
+  - null
+  - null
+  - -1
+  - -1
+  - 0
+- !!binary |
+  AAD6Qw==
+clip_ratio: 0.2
+config: null
+device: auto
+entropy_coef: 0.01
+env: CartPole-v1
+eval_interval: 10
+exp_name: test_cartpole
+final_reward: !!python/object/apply:numpy._core.multiarray.scalar
+- *id001
+- !!binary |
+  AAD6Qw==
+gae_lambda: 0.95
+gamma: 0.99
+hidden_sizes:
+- 64
+- 64
+log_interval: 5
+lr: 0.0003
+lr_schedule: linear
+max_grad_norm: 0.5
+n_envs: 4
+n_epochs: 10
+n_eval_episodes: 10
+n_steps: 256
+output_dir: results
+save_interval: 20
+seed: 42
+total_timesteps: 50000
+value_coef: 0.5

@@ -1,0 +1,45 @@
+# PPO Default Configuration
+# Based on "Proximal Policy Optimization Algorithms" (Schulman et al., 2017)
+
+# Environment
+env:
+  name: "CartPole-v1"
+  n_envs: 8                    # Number of parallel environments
+  normalize_obs: false
+  normalize_reward: false
+
+# Algorithm
+algorithm:
+  gamma: 0.99                  # Discount factor
+  gae_lambda: 0.95             # GAE lambda for advantage estimation
+  clip_ratio: 0.2              # PPO clip parameter (epsilon)
+  clip_value: true             # Whether to clip value function
+  value_coef: 0.5              # Value loss coefficient (c1)
+  entropy_coef: 0.01           # Entropy bonus coefficient (c2)
+  max_grad_norm: 0.5           # Gradient clipping threshold
+
+# Training
+training:
+  total_timesteps: 1000000     # Total training timesteps
+  n_steps: 2048                # Steps per rollout per env
+  batch_size: 64               # Minibatch size
+  n_epochs: 10                 # Number of epochs per update
+  learning_rate: 3.0e-4        # Learning rate
+  lr_schedule: "linear"        # Learning rate schedule: linear, constant
+
+# Network
+network:
+  hidden_sizes: [64, 64]       # Hidden layer sizes
+  activation: "tanh"           # Activation function: tanh, relu
+  ortho_init: true             # Use orthogonal initialization
+
+# Logging
+logging:
+  log_interval: 1              # Log every N updates
+  save_interval: 10            # Save model every N updates
+  eval_interval: 10            # Evaluate every N updates
+  n_eval_episodes: 10          # Number of evaluation episodes
+
+# Reproducibility
+seed: 42
+deterministic: true
