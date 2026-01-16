@@ -15,22 +15,37 @@
 ## 项目结构
 
 ```
-rl-final-2026/
+强化学习与博弈论/
 ├── src/
 │   ├── ppo/
-│   │   ├── agent.py      # PPO Agent核心实现
-│   │   ├── network.py    # Actor-Critic网络
-│   │   ├── buffer.py     # Rollout Buffer (GAE)
-│   │   └── utils.py      # 工具函数
-│   └── envs/
-│       └── vec_env.py    # 向量化环境
-├── configs/              # 配置文件
+│   │   ├── agent.py           # PPO Agent核心实现
+│   │   ├── network.py         # Actor-Critic网络
+│   │   ├── buffer.py          # Rollout Buffer (GAE)
+│   │   └── utils.py           # 工具函数
+│   ├── envs/
+│   │   └── vec_env.py         # 向量化环境
+│   └── experiments/
+│       ├── run_experiments.py # 实验运行框架
+│       ├── ablation.py        # 消融实验
+│       ├── matrix_games.py    # 矩阵博弈环境 (纳什均衡验证)
+│       └── self_play.py       # Self-Play PPO框架
+├── configs/                   # 配置文件
+│   ├── default.yaml
+│   ├── cartpole.yaml
+│   ├── lunarlander.yaml
+│   ├── halfcheetah.yaml
+│   └── hopper.yaml
 ├── scripts/
-│   ├── train.py          # 训练脚本
-│   ├── evaluate.py       # 评估脚本
-│   └── visualize.py      # 可视化脚本
-├── results/              # 实验结果
-└── report/               # 复现报告
+│   ├── train.py               # 训练脚本
+│   ├── evaluate.py            # 评估脚本
+│   ├── visualize.py           # 可视化脚本
+│   ├── generate_figures.py    # 图表生成
+│   └── run_all_experiments.py # 完整实验流程
+├── results/                   # 实验结果
+│   ├── checkpoints/
+│   ├── logs/
+│   └── figures/
+└── report/                    # 复现报告
 ```
 
 ## 快速开始
@@ -89,10 +104,30 @@ L^CLIP(θ) = E_t [ min( r_t(θ) * A_t, clip(r_t(θ), 1-ε, 1+ε) * A_t ) ]
 
 ## 实验结果
 
-| 环境 | 目标分数 | 复现结果 | 训练步数 |
-|------|---------|---------|---------|
-| CartPole-v1 | 500 | 500 | 50k |
-| LunarLander-v3 | 200+ | TBD | 1M |
+### 基础复现
+
+| 环境 | 目标分数 | 复现结果 | 训练步数 | 状态 |
+|------|---------|---------|---------|------|
+| CartPole-v1 | 500 | 500 | 50k | PASS |
+| LunarLander-v3 | 200+ | 256.69 | 1M | PASS |
+| HalfCheetah-v4 | 2500+ | - | 1M | 需安装MuJoCo |
+| Hopper-v4 | 2000+ | - | 1M | 需安装MuJoCo |
+
+### 博弈论拓展实验
+
+#### 矩阵博弈纳什均衡验证
+
+| 博弈 | 理论纳什均衡 | PPO学习结果 |
+|------|-------------|-------------|
+| 石头剪刀布 | (1/3, 1/3, 1/3) | TBD |
+| 匹配硬币 | (0.5, 0.5) | TBD |
+| 囚徒困境 (Tit-for-Tat对手) | 合作 | TBD |
+
+#### Self-Play PPO
+
+- 支持与历史版本对弈
+- Elo评分追踪
+- 策略演化分析
 
 ## 超参数配置
 

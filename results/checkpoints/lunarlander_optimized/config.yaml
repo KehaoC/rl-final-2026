@@ -1,0 +1,48 @@
+activation: relu
+batch_size: 128
+best_reward: !!python/object/apply:numpy._core.multiarray.scalar
+- &id001 !!python/object/apply:numpy.dtype
+  args:
+  - f4
+  - false
+  - true
+  state: !!python/tuple
+  - 3
+  - <
+  - null
+  - null
+  - null
+  - -1
+  - -1
+  - 0
+- !!binary |
+  51iAQw==
+clip_ratio: 0.2
+config: null
+device: auto
+entropy_coef: 0.001
+env: LunarLander-v3
+eval_interval: 10
+exp_name: lunarlander_optimized
+final_reward: !!python/object/apply:numpy._core.multiarray.scalar
+- *id001
+- !!binary |
+  jVtYQw==
+gae_lambda: 0.95
+gamma: 0.99
+hidden_sizes:
+- 256
+- 256
+log_interval: 1
+lr: 0.0003
+lr_schedule: linear
+max_grad_norm: 0.5
+n_envs: 16
+n_epochs: 4
+n_eval_episodes: 10
+n_steps: 512
+output_dir: results
+save_interval: 10
+seed: 42
+total_timesteps: 1000000
+value_coef: 0.5

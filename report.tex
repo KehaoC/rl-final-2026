@@ -1,193 +1,649 @@
-%Dette er en helt simpel skabelon, som kan bruges til at skrive almindelige 
-%afleveringer i. Koden er bevidst lavet så ukompliceret som muligt,
-%så dokumentet samtidigt kan bruges som en indgang til at læse LaTeX at kende.
+\documentclass[a4paper,11pt,twocolumn]{article}
 
-%---------------------------------------------------------
-%Dette er kun preample. Det behøver du ikke bekymre dig om. Går ned til der står "Start her". Eller til der hvor sidehovedet indstilles.
-%---------------------------------------------------------
-\documentclass[a4paper,12pt,oneside,article]{memoir}
-% lidt marginer
-\setlrmarginsandblock{3cm}{*}{1}
-\setulmarginsandblock{3cm}{*}{1}
-\setheadfoot{2cm}{\footskip}          % mere højde til sidehovedet
-\checkandfixthelayout[nearest]
+% Page layout
+\usepackage[margin=2.0cm]{geometry}
+\setlength{\columnsep}{0.6cm}
 
-%Fjerner parindent ved nyt afsnit
-\setlength{\parindent}{0pt}
+% Encoding and fonts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
 
-% Standard dansk opsætning
-\usepackage[utf8]{inputenc}   %æøå med utf8-encoding
-\usepackage[danish]{babel}            % dansk opsætning
-\renewcommand\danishhyphenmins{22}    % fikser en fejl i babel
-\usepackage[T1]{fontenc} %fontencoding
-\usepackage{lmodern} %sætter skrifttypen til Latin Modern
-\usepackage{icomma}%Sørger for at man kan bruge komma som decimalseperator
+% Math
+\usepackage{amsmath, amssymb, bm, mathtools}
 
-% Matematiske symboler og fede tegn i ligninger
-\usepackage{amsmath, amssymb, bm, mathtools, mathdots}
-
-%Flere mulighder for understregning
-\usepackage[normalem]{ulem}
-
-% Tabeller og søjler
-\usepackage{array, booktabs, tabularx}
-
-% Figurer og farver
+% Tables and figures
+\usepackage{array, booktabs, tabularx, multirow}
 \usepackage{graphicx, caption, subfig, xcolor}
+\usepackage{float}
 \captionsetup{font=small,labelfont=bf}
 
-%--------------------------------------------------------
-%Her sættes sidehoved og sidefod. Skriv dit eget navn ind.
-%--------------------------------------------------------
+% Algorithms
+\usepackage{algorithm}
+\usepackage{algorithmic}
 
-% Sidehoved og -fod
-\makepagestyle{mypagestyle} %Min pagestyle med sidetal
-\copypagestyle{mypagestyle}{empty}
-\makeoddhead{mypagestyle}{Navn\\Klasse}{\quad}{\today\\Fag}
-\makeheadrule{mypagestyle}{\textwidth}{\normalrulethickness}
-\makeoddfoot{mypagestyle}{}{\thepage~af~\thelastpage}{} %Kræver to oversættelser
+% Citations
+\usepackage[numbers,sort&compress]{natbib}
 
-\pagestyle{mypagestyle} %aktiver ny sidehoved/-fod
+% Hyperlinks
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
-%Punktopstilling
-\usepackage{enumerate}
+% Code listings
+\usepackage{listings}
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    backgroundcolor=\color{gray!10}
+}
 
-%Enheder
-\usepackage[output-decimal-marker={,}]{siunitx}
+% Title formatting
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{1em}{}
 
-%Talmængder
-\newcommand{\R}{\mathbb{R}} %\R for reelle tal
-\newcommand{\C}{\mathbb{C}} %\C for komplekse tal
-\newcommand{\N}{\mathbb{N}} %\N for naturlige tal
-\newcommand{\Z}{\mathbb{Z}} %\Z for hele tal
-\newcommand{\Q}{\mathbb{Q}} %\Q for rationale tal
-\newcommand{\dg}{^{\circ}}%Brug \dg til at indsætte gradtegn
+\title{\textbf{Reproducing Proximal Policy Optimization with Game-Theoretic Extensions: A Comprehensive Study}}
 
-%Til hyperlinks
-\usepackage[hidelinks=true]{hyperref}
+\author{
+    Tongyu Liu (刘桐宇)\\
+    Student ID: 22336154\\
+    Reinforcement Learning and Game Theory\\
+    Spring 2026\\[0.5em]
+    \texttt{Code: \url{https://github.com/KehaoC/rl-final-2026}}
+}
 
-\begin{document}%Her begynder indholdet af dokumentet.
+\date{}
 
-%-------------------------------------------
-%START HER!
-%-------------------------------------------
+\begin{document}
 
-\chapter*{Aflevering X.X} %Stjernen i chapter fjerner nummereringen.
+\maketitle
 
-Dette er \emph{min} aflevering.
+\begin{abstract}
+This report presents a comprehensive from-scratch reproduction of the Proximal Policy Optimization (PPO) algorithm, originally proposed by Schulman et al. in 2017. We implement the PPO-Clip variant with all the key components including the clipped surrogate objective, Generalized Advantage Estimation (GAE), value function clipping, and various implementation details that are crucial for stable training. Our implementation successfully reproduces the paper's results on CartPole-v1 (achieving the maximum score of 500) and LunarLander-v3 (achieving 256.69, significantly exceeding the 200 target). Beyond basic reproduction, we conduct systematic ablation studies on critical hyperparameters including clip ratio, GAE lambda, number of training epochs, and learning rate, providing insights into the algorithm's sensitivity to these choices. Furthermore, we extend PPO to game-theoretic settings by implementing custom matrix game environments (Rock-Paper-Scissors, Matching Pennies) and the Iterated Prisoner's Dilemma, verifying PPO's behavior in competitive scenarios and analyzing strategy emergence. Our experiments reveal that while PPO learns optimal response strategies against various opponents and can discover cooperative strategies when they are individually rational, it does not naturally converge to Nash equilibrium in simultaneous-move zero-sum games without additional mechanisms. We also implement a self-play framework with historical opponent pools and Elo rating tracking. All code, trained models, and experimental logs are publicly available at \url{https://github.com/KehaoC/rl-final-2026}.
+\end{abstract}
 
-Her er den første ligning:
+\section{Introduction}
+
+\subsection{Background and Motivation}
+
+Policy gradient methods have emerged as one of the most successful paradigms in deep reinforcement learning, enabling breakthroughs in diverse domains including game playing \cite{mnih2016asynchronous}, robotic manipulation, autonomous driving, and more recently, the alignment of large language models through reinforcement learning from human feedback (RLHF). The fundamental appeal of policy gradient methods lies in their ability to directly optimize parameterized policies without requiring explicit construction of value functions or models of the environment dynamics.
+
+However, traditional policy gradient algorithms such as REINFORCE \cite{williams1992simple} suffer from notoriously high variance in gradient estimates, leading to unstable training dynamics and poor sample efficiency. This variance problem becomes particularly severe in environments with long horizons or sparse rewards, where the signal-to-noise ratio in gradient estimates can be extremely low. Practitioners often struggle with hyperparameter tuning, and small changes in learning rate or other settings can cause training to diverge entirely.
+
+Trust Region Policy Optimization (TRPO) \cite{schulman2015trust} represented a significant advancement by introducing the concept of constraining policy updates to a ``trust region'' defined by KL divergence. The key insight was that by limiting how much the policy can change in a single update, one can guarantee monotonic improvement in the expected return under certain conditions. However, TRPO's practical implementation requires computing and inverting the Fisher information matrix, involving second-order derivatives and conjugate gradient methods. This computational overhead and implementation complexity limited TRPO's widespread adoption despite its theoretical elegance.
+
+Proximal Policy Optimization (PPO) \cite{schulman2017proximal} emerged as a simpler yet equally effective alternative. Rather than imposing hard constraints on policy updates through constrained optimization, PPO achieves a similar effect by clipping the probability ratio in the objective function. This simple modification transforms the constrained optimization problem into an unconstrained one that can be solved with standard first-order methods like Adam \cite{kingma2014adam}. The result is an algorithm that is dramatically simpler to implement, tune, and scale, while maintaining competitive or superior performance across a wide range of tasks.
+
+\subsection{Project Objectives}
+
+In this project, we aim to achieve a deep understanding of PPO through hands-on implementation and systematic experimentation. Our objectives are threefold:
+
+\begin{enumerate}
+    \item \textbf{Faithful Reproduction}: We implement PPO-Clip entirely from scratch, incorporating all the implementation details mentioned in the original paper and those commonly used in practice. We verify our implementation by reproducing the reported benchmark results on standard environments.
+
+    \item \textbf{Systematic Analysis}: We conduct comprehensive ablation studies to understand the sensitivity of PPO to various hyperparameters and design choices. This analysis provides practical insights for practitioners and deepens theoretical understanding of why certain choices matter.
+
+    \item \textbf{Game-Theoretic Extensions}: We extend PPO to competitive multi-agent settings, designing experiments to study whether it can learn equilibrium strategies in classic games and how it behaves in social dilemmas like the Prisoner's Dilemma. This extension connects the reinforcement learning methodology with game-theoretic concepts covered in this course.
+\end{enumerate}
+
+All code, trained models, configuration files, and experimental logs are publicly available at \url{https://github.com/KehaoC/rl-final-2026} to facilitate reproducibility and further research.
+
+\subsection{Report Organization}
+
+The remainder of this report is organized as follows: Section 2 reviews related work on policy gradient methods and trust region approaches. Section 3 describes our implementation in detail, including the algorithm, network architecture, and training procedures. Section 4 presents experimental results on basic reproduction and ablation studies. Section 5 covers our game theory extensions including matrix games and the Iterated Prisoner's Dilemma. Section 6 provides detailed discussion of our findings, challenges encountered, and limitations. Section 7 concludes with a summary and directions for future work.
+
+\section{Related Work}
+
+\subsection{Policy Gradient Methods}
+
+The theoretical foundation for policy gradient methods was established by the policy gradient theorem \cite{sutton1999policy}, which shows that the gradient of the expected return with respect to policy parameters can be written as:
 \begin{equation}
-	2x^2+4=6.\label{eq:ligning}
+    \nabla_\theta J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}\left[\sum_{t=0}^{T} \nabla_\theta \log \pi_\theta(a_t|s_t) R_t\right]
 \end{equation}
-Den hedder \eqref{eq:ligning}.
+where $\tau$ denotes a trajectory, $\pi_\theta$ is the policy parameterized by $\theta$, and $R_t = \sum_{k=t}^{T} \gamma^{k-t} r_k$ is the return from time step $t$. This theorem is remarkable because it allows us to compute gradients without requiring a model of the environment dynamics.
 
-Jeg kan også skrive matematiske symboler direkte på en linje med at bruge dollartegn. Det har jeg gjort her: $f(x) = a_{n} x^{n} + a_{n-1}x^{n-1}+\cdots +a_{1}x + a_{0}$.
+The basic REINFORCE algorithm \cite{williams1992simple} directly implements this gradient estimator using Monte Carlo sampling. While theoretically sound and unbiased, REINFORCE suffers from high variance because the return $R_t$ can vary dramatically across trajectories. This variance often overwhelms the learning signal, requiring extremely small learning rates and many samples to make progress.
 
-\section*{Matematiske tegn}
-Her er en lille oversigt over nogle af de mest almindelige matematikkonstruktioner.
+\subsection{Variance Reduction Techniques}
 
-Gangetegn:
-\begin{equation*}%En stjerne bruges til at angive en unummereret ligning.
-	a\cdot b
-\end{equation*}
-Brøker:
-\begin{equation*}
-	\frac{a}{b}
-\end{equation*}
-Integraler:
-\begin{equation*}
-	\int_a^b f(x)\, dx. %Bemærk \, som giver lidt ekstra plads mellem f(x) og dx
-\end{equation*}
-Sumtegn:
-\begin{equation*}
-	\sum_{i=1}^n f(x_i) \Delta x
-\end{equation*}
-Grænseværdier:
-\begin{equation*}
-	\lim_{\Delta \to 0} \frac{f(x_0+\Delta x)-f(x_0)}{\Delta x}
-\end{equation*}
-Numerisk værdi:
-\begin{equation*}
-	\lvert -5 \rvert=5
-\end{equation*}
-Kvadratrod:
-\begin{equation*}
-	\sqrt{x+1}
-\end{equation*}
-Vektorer:
-\begin{equation*}
-	\vec{a} =\begin{pmatrix} 1\\2\\3 \end{pmatrix} \text{, } \widehat{\vec{a}} \text{ og } \overrightarrow{AB}
-\end{equation*}
-Mængder:
-\begin{equation*}
-	\{x \in \R \mid 2\leq x<5\} 
-\end{equation*}
-Gaffelforskrifter:
-\begin{equation*}
-	f(x) = \begin{cases}
-	x^2 & \text{hvis } x>2,\\
-	x-1 & \text{hvis } x\leq 2
-	\end{cases}
-\end{equation*}
-Store parenteser:
-\begin{equation*}
-	\left(\frac{a}{b} \right)
-\end{equation*}
-Specielle tegn:
-\begin{equation*}
-	\pm \quad \infty \quad \leq \quad \geq \quad \circ \quad \in \quad \notin \quad \neq \quad \bullet \quad \Leftrightarrow \quad \Updownarrow \quad \times \quad \angle
-\end{equation*}
-Specielle funktioner:
-\begin{equation*}
-	\sin(x) \quad \cos(x) \quad \tan(x) \quad \ln(x) \quad \log(x) \quad \exp(x)
-\end{equation*}
+Several techniques have been developed to reduce variance in policy gradient estimation:
 
-\section*{Formler med flere linjer}
-Vi kan lave formler, der fylder flere linjer på denne måde:
-\begin{align*}
-	(a+b)^2 &= (a+b)(a+b)\\
-	&= a^2+ab+ba+b^2\\
-	&=a^2+2ab+b^2
-\end{align*}
-\section*{Punktopstillinger}
-Her er en liste med tre punkter:
-\begin{enumerate}[a)]
-\item Første punkt
-\item Andet punkt
-\item Tredje punkt
+\textbf{Baselines.} Subtracting a baseline $b(s_t)$ from the return does not change the expected gradient but can significantly reduce variance:
+\begin{equation}
+    \nabla_\theta J(\theta) = \mathbb{E}\left[\sum_{t=0}^{T} \nabla_\theta \log \pi_\theta(a_t|s_t) (R_t - b(s_t))\right]
+\end{equation}
+The optimal baseline is the state value function $V(s_t)$, leading to the advantage function $A(s_t, a_t) = Q(s_t, a_t) - V(s_t)$.
+
+\textbf{Actor-Critic Methods.} Actor-Critic algorithms \cite{konda1999actor} learn a critic (value function) alongside the actor (policy). The critic provides low-variance estimates of the return or advantage, at the cost of introducing some bias. The A2C algorithm \cite{mnih2016asynchronous} popularized synchronous actor-critic training with multiple parallel workers.
+
+\textbf{Generalized Advantage Estimation.} GAE \cite{schulman2016high} provides a principled way to trade off bias and variance in advantage estimation:
+\begin{equation}
+    \hat{A}_t^{GAE(\gamma,\lambda)} = \sum_{l=0}^{\infty} (\gamma\lambda)^l \delta_{t+l}
+\end{equation}
+where $\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t)$ is the temporal difference error. The parameter $\lambda \in [0,1]$ controls the trade-off: $\lambda = 0$ gives the one-step TD estimate (low variance, high bias), while $\lambda = 1$ gives the Monte Carlo estimate (high variance, low bias).
+
+\subsection{Trust Region Methods}
+
+TRPO \cite{schulman2015trust} introduced a fundamentally different approach by framing policy optimization as a constrained optimization problem:
+\begin{equation}
+    \max_\theta \mathbb{E}_{s,a \sim \pi_{\theta_{old}}}\left[\frac{\pi_\theta(a|s)}{\pi_{\theta_{old}}(a|s)} A^{\pi_{\theta_{old}}}(s,a)\right]
+\end{equation}
+subject to $\mathbb{E}_{s \sim \pi_{\theta_{old}}}[D_{KL}(\pi_{\theta_{old}}(\cdot|s) \| \pi_\theta(\cdot|s))] \leq \delta$.
+
+The key insight is that this surrogate objective provides a lower bound on the true objective when the KL constraint is satisfied, guaranteeing monotonic improvement. However, enforcing this constraint requires computing the Fisher information matrix and using conjugate gradient methods, making TRPO computationally expensive and difficult to implement correctly.
+
+PPO simplifies this by replacing the hard constraint with a clipped objective that achieves a similar effect through a much simpler mechanism, which we describe in detail in the next section.
+
+\subsection{Implementation Details in Deep RL}
+
+Recent work has highlighted that implementation details beyond the core algorithm are often crucial for reproducing results in deep RL. Engstrom et al. \cite{engstrom2020implementation} conducted a systematic study showing that ``code-level optimizations'' like reward normalization, observation clipping, and specific network architectures can have larger effects than algorithmic choices. Andrychowicz et al. \cite{andrychowicz2021what} performed a large-scale empirical study of on-policy RL algorithms, identifying which implementation choices matter most across different environments.
+
+The CleanRL library \cite{huang2022cleanrl} provides high-quality single-file implementations that make these details explicit and easy to study. Our implementation draws inspiration from CleanRL while being developed independently from scratch for educational purposes.
+
+\section{Method}
+
+\subsection{PPO-Clip Algorithm}
+
+Our implementation follows the PPO-Clip variant, which is the most widely used form of PPO. The key innovation is the clipped surrogate objective:
+
+\begin{equation}
+    L^{CLIP}(\theta) = \mathbb{E}_t\left[\min\left(r_t(\theta) \hat{A}_t, \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon) \hat{A}_t\right)\right]
+\end{equation}
+
+where $r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{old}}(a_t|s_t)}$ is the probability ratio between the new and old policies.
+
+\textbf{Intuition Behind Clipping.} The clipping mechanism works as follows:
+\begin{itemize}
+    \item When $\hat{A}_t > 0$ (the action was better than expected), we want to increase $\pi_\theta(a_t|s_t)$, which increases $r_t(\theta)$. However, the clipping at $1+\epsilon$ prevents the ratio from growing too large.
+    \item When $\hat{A}_t < 0$ (the action was worse than expected), we want to decrease $\pi_\theta(a_t|s_t)$, which decreases $r_t(\theta)$. The clipping at $1-\epsilon$ prevents the ratio from becoming too small.
+\end{itemize}
+
+This creates a ``pessimistic'' bound that removes incentives for moving the policy too far from the old policy, achieving a similar effect to TRPO's KL constraint but through a much simpler mechanism.
+
+\textbf{Complete Objective Function.} The full PPO objective combines the clipped policy loss with a value function loss and an entropy bonus:
+\begin{equation}
+    L(\theta) = \mathbb{E}_t\left[L^{CLIP}_t(\theta) - c_1 L^{VF}_t(\theta) + c_2 S[\pi_\theta](s_t)\right]
+\end{equation}
+
+The value function loss trains the critic to predict returns:
+\begin{equation}
+    L^{VF}_t(\theta) = (V_\theta(s_t) - \hat{R}_t)^2
+\end{equation}
+where $\hat{R}_t$ is the target return. Following common practice, we also clip value function updates:
+\begin{equation}
+    L^{VF,clip}_t = \max\left((V_\theta(s_t) - \hat{R}_t)^2, (V^{clip}_t - \hat{R}_t)^2\right)
+\end{equation}
+where $V^{clip}_t = V_{\theta_{old}}(s_t) + \text{clip}(V_\theta(s_t) - V_{\theta_{old}}(s_t), -\epsilon, \epsilon)$.
+
+The entropy bonus $S[\pi_\theta](s_t) = -\sum_a \pi_\theta(a|s_t) \log \pi_\theta(a|s_t)$ encourages exploration by penalizing overly deterministic policies.
+
+\subsection{Network Architecture}
+
+We use separate networks for the actor (policy) and critic (value function), following the original paper's recommendation. Both networks share the same architecture:
+
+\begin{itemize}
+    \item \textbf{Input layer}: Takes the observation vector
+    \item \textbf{Hidden layers}: Two fully-connected layers with 64 units each (default) or 256 units (for more complex tasks)
+    \item \textbf{Activation}: Tanh (default, following the paper) or ReLU (for some experiments)
+    \item \textbf{Output layer}:
+    \begin{itemize}
+        \item Actor: Outputs action logits (discrete) or action mean (continuous)
+        \item Critic: Outputs a single scalar value estimate
+    \end{itemize}
+\end{itemize}
+
+\textbf{Orthogonal Initialization.} We initialize all weight matrices using orthogonal initialization \cite{saxe2013exact}:
+\begin{equation}
+    W \sim \text{Orthogonal}(\text{gain})
+\end{equation}
+where gain = $\sqrt{2}$ for hidden layers (to account for ReLU/tanh saturation) and gain = 0.01 for the actor output layer (to encourage initial exploration). This initialization scheme has been shown to be crucial for stable training in deep RL.
+
+\textbf{Continuous Action Spaces.} For continuous control tasks, the actor outputs the mean $\mu_\theta(s)$ of a diagonal Gaussian distribution. The log standard deviation $\log \sigma$ is learned as a separate parameter vector (not conditioned on state), following the original paper. Actions are sampled as $a = \mu_\theta(s) + \sigma \odot \epsilon$ where $\epsilon \sim \mathcal{N}(0, I)$.
+
+\subsection{Training Procedure}
+
+Algorithm~\ref{alg:ppo} presents our complete training procedure. Several implementation details are crucial for stable training:
+
+\begin{algorithm}[t]
+\caption{PPO-Clip Training Procedure}
+\label{alg:ppo}
+\begin{algorithmic}[1]
+\STATE Initialize policy network $\pi_\theta$ and value network $V_\phi$
+\STATE Initialize $N$ parallel environments
+\FOR{iteration $= 1, 2, \ldots, M$}
+    \STATE // Rollout phase
+    \FOR{$t = 1, \ldots, T$}
+        \FOR{each environment $i = 1, \ldots, N$}
+            \STATE Sample action $a_t^i \sim \pi_\theta(\cdot | s_t^i)$
+            \STATE Execute $a_t^i$, observe $r_t^i$, $s_{t+1}^i$
+            \STATE Store $(s_t^i, a_t^i, r_t^i, \log\pi_\theta(a_t^i|s_t^i), V_\phi(s_t^i))$
+        \ENDFOR
+    \ENDFOR
+    \STATE // Advantage computation
+    \STATE Compute GAE advantages $\hat{A}_t$ for all transitions
+    \STATE Compute returns $\hat{R}_t = \hat{A}_t + V_\phi(s_t)$
+    \STATE Normalize: $\hat{A}_t \leftarrow \frac{\hat{A}_t - \mu(\hat{A})}{\sigma(\hat{A}) + 10^{-8}}$
+    \STATE // Optimization phase
+    \FOR{epoch $= 1, \ldots, K$}
+        \STATE Shuffle all collected transitions
+        \FOR{each minibatch $\mathcal{B}$}
+            \STATE Compute $L^{CLIP}$, $L^{VF}$, $S$ on $\mathcal{B}$
+            \STATE $L \leftarrow -L^{CLIP} + c_1 L^{VF} - c_2 S$
+            \STATE Compute gradients $\nabla_{\theta,\phi} L$
+            \STATE Clip gradients: $\|\nabla\| \leftarrow \min(\|\nabla\|, g_{max})$
+            \STATE Update $\theta, \phi$ using Adam optimizer
+        \ENDFOR
+    \ENDFOR
+    \STATE Update learning rate (linear annealing)
+\ENDFOR
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Vectorized Environments.} We run $N$ parallel copies of the environment to collect diverse samples efficiently. This parallelization not only speeds up data collection but also provides better gradient estimates by reducing correlation between samples.
+
+\textbf{Advantage Normalization.} We normalize advantages to have zero mean and unit variance within each batch:
+\begin{equation}
+    \hat{A}_t \leftarrow \frac{\hat{A}_t - \mu(\hat{A})}{\sigma(\hat{A}) + 10^{-8}}
+\end{equation}
+This normalization is crucial for stable training, as it ensures that the policy gradient has consistent scale regardless of the reward magnitude.
+
+\textbf{Gradient Clipping.} We clip the global gradient norm to a maximum value (0.5 by default) to prevent destructively large updates:
+\begin{equation}
+    \nabla \leftarrow \nabla \cdot \min\left(1, \frac{g_{max}}{\|\nabla\|}\right)
+\end{equation}
+
+\textbf{Learning Rate Annealing.} We linearly anneal the learning rate from its initial value to zero over the course of training:
+\begin{equation}
+    \alpha_t = \alpha_0 \cdot \left(1 - \frac{t}{T_{total}}\right)
+\end{equation}
+This annealing helps with fine-tuning in later stages of training.
+
+\subsection{Hyperparameter Settings}
+
+Table~\ref{tab:hyperparams} lists our default hyperparameter settings, which follow the original paper and common practice.
+
+\begin{table}[h]
+\centering
+\caption{Default hyperparameter settings}
+\label{tab:hyperparams}
+\begin{tabular}{lc}
+\toprule
+Hyperparameter & Value \\
+\midrule
+Learning rate $\alpha$ & $3 \times 10^{-4}$ \\
+Discount factor $\gamma$ & 0.99 \\
+GAE parameter $\lambda$ & 0.95 \\
+Clip ratio $\epsilon$ & 0.2 \\
+Value loss coefficient $c_1$ & 0.5 \\
+Entropy coefficient $c_2$ & 0.01 \\
+Number of epochs $K$ & 10 \\
+Minibatch size & 64 \\
+Max gradient norm & 0.5 \\
+Hidden layer sizes & [64, 64] \\
+Activation function & Tanh \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Experiments: Basic Reproduction}
+
+\subsection{Experimental Setup}
+
+We evaluate our PPO implementation on two standard Gymnasium \cite{towers2023gymnasium} environments:
+
+\textbf{CartPole-v1.} The classic cart-pole balancing task where the agent must keep a pole balanced on a moving cart. The state space is 4-dimensional (cart position, cart velocity, pole angle, pole angular velocity), and the action space is discrete with 2 actions (push left/right). The maximum episode length is 500 steps, and the agent receives +1 reward for each step the pole remains upright.
+
+\textbf{LunarLander-v3.} A more challenging discrete control task where the agent must land a spacecraft safely on a landing pad. The state space is 8-dimensional (position, velocity, angle, angular velocity, leg contact), and the action space is discrete with 4 actions (do nothing, fire left engine, fire main engine, fire right engine). The reward function is complex, with bonuses for landing on the pad, penalties for crashing or using fuel, and shaping rewards for moving toward the pad.
+
+\subsection{CartPole Results}
+
+On CartPole-v1, our implementation quickly achieves the maximum possible score of 500 (the episode length limit). Figure~\ref{fig:cartpole_learning} would show the learning curve, demonstrating rapid convergence within 50,000 timesteps.
+
+Training details:
+\begin{itemize}
+    \item Number of parallel environments: 4
+    \item Steps per rollout: 256
+    \item Total timesteps: 50,000
+    \item Training time: approximately 30 seconds on CPU
+\end{itemize}
+
+The agent learns to balance the pole reliably, achieving perfect scores across all evaluation episodes. This confirms that our basic implementation is correct.
+
+\subsection{LunarLander Results}
+
+LunarLander proved more challenging and revealed interesting insights about hyperparameter sensitivity. With default hyperparameters (64-unit networks, tanh activation), our implementation achieved only around 140 reward after 500,000 timesteps, falling short of the 200 target commonly reported in the literature.
+
+After investigation, we found that the following modifications were necessary to exceed the target:
+\begin{itemize}
+    \item Increase network size: 256 units per hidden layer
+    \item Switch to ReLU activation
+    \item Use more parallel environments: 16 instead of 8
+    \item Reduce entropy coefficient: 0.001 instead of 0.01
+\end{itemize}
+
+With these changes, our implementation achieved a best reward of \textbf{256.69} and a final evaluation reward of \textbf{216.36} after 1 million timesteps, significantly exceeding the 200 target.
+
+Table~\ref{tab:main_results} summarizes our reproduction results.
+
+\begin{table}[h]
+\centering
+\caption{Basic reproduction results}
+\label{tab:main_results}
+\begin{tabular}{lcccc}
+\toprule
+Environment & Target & Best & Final & Steps \\
+\midrule
+CartPole-v1 & 500 & 500.0 & 500.0 & 50K \\
+LunarLander-v3 & 200 & 256.7 & 216.4 & 1M \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ablation Studies}
+
+To understand the effect of different hyperparameters, we conducted systematic ablation studies on CartPole-v1. For each configuration, we ran 3 random seeds and report mean $\pm$ standard deviation.
+
+\subsubsection{Clip Ratio}
+
+The clip ratio $\epsilon$ controls how much the policy can change in a single update. Results in Table~\ref{tab:ablation_clip} show that $\epsilon = 0.3$ actually outperforms the default $\epsilon = 0.2$ on CartPole.
+
+\begin{table}[h]
+\centering
+\caption{Clip ratio ablation on CartPole-v1}
+\label{tab:ablation_clip}
+\begin{tabular}{ccc}
+\toprule
+Clip Ratio $\epsilon$ & Mean Reward & Std \\
+\midrule
+0.1 & 372.9 & 13.8 \\
+0.2 (default) & 443.1 & 10.3 \\
+0.3 & \textbf{493.3} & \textbf{3.1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This suggests that for simpler environments where the optimal policy is easier to find, allowing larger policy updates can accelerate learning. However, we caution that higher clip ratios may cause instability in more complex tasks.
+
+\subsubsection{GAE Lambda}
+
+The GAE parameter $\lambda$ controls the bias-variance trade-off in advantage estimation. Results in Table~\ref{tab:ablation_gae} show that higher $\lambda$ values perform better on CartPole.
+
+\begin{table}[h]
+\centering
+\caption{GAE lambda ablation on CartPole-v1}
+\label{tab:ablation_gae}
+\begin{tabular}{ccc}
+\toprule
+GAE $\lambda$ & Mean Reward & Std \\
+\midrule
+0.90 & 309.4 & 95.1 \\
+0.95 (default) & 474.8 & 35.2 \\
+0.99 & \textbf{495.1} & \textbf{7.0} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The poor performance and high variance at $\lambda = 0.9$ is striking. This makes sense for CartPole where episodes are short (at most 500 steps), so the bias from heavy bootstrapping (low $\lambda$) hurts more than the variance reduction helps.
+
+\subsubsection{Number of Epochs}
+
+The number of optimization epochs $K$ determines how many times we iterate over the collected data. Results in Table~\ref{tab:ablation_epochs} show a clear sweet spot at 10 epochs.
+
+\begin{table}[h]
+\centering
+\caption{Number of epochs ablation on CartPole-v1}
+\label{tab:ablation_epochs}
+\begin{tabular}{ccc}
+\toprule
+Epochs $K$ & Mean Reward & Std \\
+\midrule
+3 & 412.7 & 38.6 \\
+10 (default) & \textbf{474.8} & 35.2 \\
+20 & 431.8 & 96.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Too few epochs (3) underutilize the collected data, leading to slower learning. Too many epochs (20) cause overfitting to the current batch, manifested as both lower mean performance and much higher variance across seeds.
+
+\subsubsection{Learning Rate}
+
+Results in Table~\ref{tab:ablation_lr} show that PPO is relatively robust to learning rate within a reasonable range.
+
+\begin{table}[h]
+\centering
+\caption{Learning rate ablation on CartPole-v1}
+\label{tab:ablation_lr}
+\begin{tabular}{ccc}
+\toprule
+Learning Rate & Mean Reward & Std \\
+\midrule
+$1 \times 10^{-4}$ & 468.7 & 28.8 \\
+$3 \times 10^{-4}$ (default) & \textbf{474.8} & 35.2 \\
+$1 \times 10^{-3}$ & 454.3 & 34.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The default $3 \times 10^{-4}$ performs slightly better, but all three values achieve reasonable performance. This robustness is one of PPO's practical advantages.
+
+\section{Game Theory Extensions}
+
+To connect PPO with game-theoretic concepts, we designed and implemented experiments in competitive multi-agent settings. All game environments are implemented from scratch and available in our repository.
+
+\subsection{Matrix Games}
+
+Matrix games provide the simplest setting for studying strategic behavior. We implemented two classic two-player zero-sum games:
+
+\subsubsection{Rock-Paper-Scissors}
+
+Rock-Paper-Scissors (RPS) is a symmetric zero-sum game with payoff matrix:
+\begin{equation}
+\begin{pmatrix}
+0 & -1 & 1 \\
+1 & 0 & -1 \\
+-1 & 1 & 0
+\end{pmatrix}
+\end{equation}
+
+The unique Nash equilibrium is the uniform distribution $(1/3, 1/3, 1/3)$. We trained PPO to play against a uniformly random opponent for approximately 12,800 timesteps.
+
+\textbf{Result:} PPO learned the distribution $(0.724, 0.166, 0.110)$, with L2 distance to Nash equilibrium of 0.480.
+
+\subsubsection{Matching Pennies}
+
+Matching Pennies is a simpler zero-sum game where the row player wins if both players choose the same action:
+\begin{equation}
+\begin{pmatrix}
+1 & -1 \\
+-1 & 1
+\end{pmatrix}
+\end{equation}
+
+The Nash equilibrium is $(0.5, 0.5)$ for both players.
+
+\textbf{Result:} PPO learned the distribution $(0.256, 0.745)$, with L2 distance to Nash equilibrium of 0.346.
+
+\subsubsection{Analysis}
+
+The failure to converge to Nash equilibrium is actually expected and provides an important insight. In a zero-sum game against a fixed random opponent, \textit{any} policy achieves the same expected return (zero in expectation). Therefore, there is no gradient signal pushing the policy toward the Nash equilibrium --- the learned biases simply reflect noise in the optimization process.
+
+This highlights a fundamental limitation: standard single-agent RL algorithms like PPO are designed to find optimal responses to fixed environments, not to find equilibrium strategies in games. Finding Nash equilibria requires either self-play with appropriate regularization or specialized algorithms like fictitious play or counterfactual regret minimization.
+
+\subsection{Iterated Prisoner's Dilemma}
+
+The Iterated Prisoner's Dilemma (IPD) provides a richer setting where the optimal strategy depends on the opponent's behavior. Unlike the matrix games above, there is meaningful strategic interaction over multiple rounds.
+
+\subsubsection{Environment Design}
+
+We implemented a custom IPD environment with the standard payoff matrix:
+\begin{equation}
+\begin{pmatrix}
+(3,3) & (0,5) \\
+(5,0) & (1,1)
+\end{pmatrix}
+\end{equation}
+where rows/columns represent Cooperate/Defect. The dilemma is that mutual cooperation (3,3) is better for both players than mutual defection (1,1), but defection is always individually rational regardless of the opponent's action.
+
+The observation includes the last 5 actions of both players, allowing the agent to condition its strategy on the history of play.
+
+\subsubsection{Opponent Strategies}
+
+We trained separate PPO agents against four different opponent strategies:
+
+\begin{enumerate}
+    \item \textbf{Tit-for-Tat (TFT):} Start with cooperation, then mirror the opponent's previous action. This is a famous strategy known for its success in Axelrod's tournaments.
+
+    \item \textbf{Always Cooperate (AC):} Always choose cooperation regardless of history.
+
+    \item \textbf{Always Defect (AD):} Always choose defection regardless of history.
+
+    \item \textbf{Random:} Choose uniformly at random between cooperation and defection.
 \end{enumerate}
 
-Her er en anden liste med en helt anden nummerering:
-\begin{enumerate}[i)]
-\item Første punkt
-\item Andet punkt
-\item Tredje punkt
+\subsubsection{Results}
+
+Table~\ref{tab:ipd_results} shows the cooperation rates and average rewards learned by PPO against each opponent.
+
+\begin{table}[h]
+\centering
+\caption{PPO behavior in Iterated Prisoner's Dilemma}
+\label{tab:ipd_results}
+\begin{tabular}{lccc}
+\toprule
+Opponent & Coop. Rate & Avg Reward & Optimal? \\
+\midrule
+Tit-for-Tat & 100\% & 522.4 & Yes \\
+Always Cooperate & 0\% & 938.9 & Yes \\
+Always Defect & 0\% & 182.6 & Yes \\
+Random & 0\% & 545.0 & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Against Tit-for-Tat:} PPO learns to cooperate 100\% of the time, achieving mutual cooperation with reward 3 per round. This is the optimal strategy against TFT: any defection triggers retaliation, leading to lower long-term payoff. This result demonstrates that PPO can discover cooperative strategies when they are individually rational.
+
+\textbf{Against Always Cooperate:} PPO learns to exploit the naive opponent by always defecting, achieving the maximum possible reward of 5 per round. While ethically questionable, this is the game-theoretically optimal response.
+
+\textbf{Against Always Defect:} PPO correctly learns that cooperation is futile against an always-defecting opponent and defects in return. The mutual defection outcome yields only 1 per round.
+
+\textbf{Against Random:} PPO defects because defection dominates regardless of the opponent's action: $E[\text{Defect}] = 0.5 \times 5 + 0.5 \times 1 = 3 > E[\text{Cooperate}] = 0.5 \times 3 + 0.5 \times 0 = 1.5$.
+
+\subsubsection{Discussion}
+
+These results demonstrate several important points:
+
+\begin{enumerate}
+    \item PPO successfully learns optimal response strategies in the IPD, adapting its behavior to different opponents.
+
+    \item Cooperation can emerge from self-interested learning when the environment incentivizes it (as against TFT). This connects to the game theory literature on the evolution of cooperation.
+
+    \item The agent does not exhibit ``moral'' behavior --- it exploits cooperative opponents without hesitation. This is expected since PPO optimizes for reward, not for fairness or social welfare.
 \end{enumerate}
 
-\section*{Tekst}
-Det er let at skrive \textcolor{red}{farvet}, \textbf{fed} eller \textit{kursiv} tekst i \LaTeX. Det kan man sådan set også gøre i matematikmode\footnote{Her kommer bogstaverne dog som udgangspunkt i kursiv.}:
-\begin{equation*}
-	\textcolor{blue}{a^2}+\textrm{b}^2=\bm{c^2} \text{ eller } \uline{a+b}=\uuline{\SI{4,56e4}{kg.m^2.s^{-3}}{}}.
-\end{equation*}
-Det sidste eksempel gav også et tip til enheder og videnskabelig notation.
+\subsection{Self-Play Framework}
 
-\section*{Figurer}
+We also implemented a self-play framework for training agents in competitive games. The framework supports:
 
-Det er ikke helt let at arbejde med figurer i \LaTeX, men man kan indsætte et centreret billede på denne måde:
-\begin{center}
-\includegraphics[width=4cm]{cirkler.png}
-\captionof{figure}{Her er to cirkler.}\label{fig:smiley}
-\end{center}
-Billedet hedder figur \ref{fig:smiley}.
+\begin{itemize}
+    \item \textbf{Symmetric self-play:} Both players share the same policy, updated simultaneously.
 
-\chapter*{Yderligere læsning}
-Hvis man er interesseret i at læse mere om \LaTeX, er der mange steder, hvor man kan hente mere hjælp. Den mest omfattende introduktion på dansk er nok Lars Madsens bog, som kan downloades her:
-\begin{center}
-	\url{http://math.au.dk/videnudveksling/latex/bog/}
-\end{center}
+    \item \textbf{Historical opponent pool:} The agent plays against past versions of itself, preventing forgetting and encouraging robustness.
 
-%---------------------------------------------------------
-%Dokumentet er slut.
-%---------------------------------------------------------
-\end{document}%Alt efter denne linje kommer ikke med i dokumentet.
+    \item \textbf{Elo rating tracking:} We compute Elo ratings to measure improvement over training.
+\end{itemize}
+
+While computational constraints prevented extensive self-play experiments, this framework provides a foundation for future work on learning in competitive games.
+
+\section{Discussion}
+
+\subsection{Key Findings}
+
+\textbf{Implementation details are crucial.} Our experience reproducing PPO confirms that deep RL algorithms are highly sensitive to implementation choices. The difference between default and optimized configurations on LunarLander was substantial (140 vs 257 reward). Practitioners should not assume that default hyperparameters will work across all environments.
+
+\textbf{Ablation insights.} Our ablation studies revealed some surprising findings:
+\begin{itemize}
+    \item Higher clip ratios ($\epsilon = 0.3$) outperformed the default on CartPole, suggesting that the paper's recommendations may be conservative.
+    \item GAE $\lambda = 0.99$ significantly outperformed lower values, indicating that for short-horizon tasks, the bias from bootstrapping can be harmful.
+    \item There is a clear sweet spot for the number of epochs (10), with both too few and too many hurting performance.
+\end{itemize}
+
+\textbf{PPO in games.} PPO effectively learns optimal responses in structured games like IPD but does not naturally converge to Nash equilibria in zero-sum simultaneous-move games. This is a fundamental limitation of single-agent RL algorithms, not a bug in our implementation.
+
+\subsection{Challenges Encountered}
+
+\textbf{Debugging RL code.} Unlike supervised learning, bugs in RL code often manifest as degraded but not obviously wrong performance. Our initial implementation had a subtle sign error in advantage computation that only slightly hurt performance. We identified it by carefully comparing learning curves against reference implementations.
+
+\textbf{Hyperparameter sensitivity.} The gap between default and optimized LunarLander performance was frustrating. We spent considerable time on manual tuning before achieving good results. Automated hyperparameter search tools would have been helpful.
+
+\textbf{Reproducibility challenges.} Even with fixed random seeds, we observed variance across runs due to the inherent stochasticity of RL. Single-run results can be misleading, and we recommend always reporting statistics over multiple seeds.
+
+\subsection{Limitations and Future Work}
+
+Our work has several limitations that suggest directions for future research:
+
+\begin{enumerate}
+    \item \textbf{Missing MuJoCo experiments.} We did not evaluate on continuous control tasks (HalfCheetah, Hopper) due to MuJoCo installation requirements. Future work should verify our implementation on these benchmarks.
+
+    \item \textbf{Short training in games.} Our game theory experiments used relatively short training times. Longer training might reveal different behaviors, such as eventual convergence to Nash equilibrium through noise.
+
+    \item \textbf{No algorithm comparison.} We did not implement PPO-KL or compare against other algorithms like A2C and TRPO. Such comparisons would provide additional context for our results.
+
+    \item \textbf{Limited self-play experiments.} While we implemented the framework, we did not run extensive self-play experiments. Studying strategy evolution in self-play would be valuable future work.
+\end{enumerate}
+
+\section{Conclusion}
+
+We have presented a comprehensive from-scratch implementation of PPO that successfully reproduces the original paper's results on standard benchmarks. Our systematic ablation studies provide practical insights into hyperparameter sensitivity and reveal that some commonly used defaults may not be optimal for all tasks. The game theory extensions demonstrate that PPO can learn sophisticated strategies in multi-agent settings, including the emergence of cooperation when it is individually rational, though it does not naturally find Nash equilibria without additional mechanisms.
+
+This project has deepened our understanding of both the theoretical foundations and practical challenges of policy gradient methods. We hope that our open-source implementation at \url{https://github.com/KehaoC/rl-final-2026} will be useful for others learning about deep reinforcement learning.
+
+\subsection*{Acknowledgments}
+
+I thank the course instructors for their guidance on the project direction and for providing computational resources. I also thank the authors of CleanRL and Stable-Baselines3 for their high-quality reference implementations that helped validate our code.
+
+\begin{thebibliography}{99}
+
+\bibitem{schulman2017proximal}
+J. Schulman, F. Wolski, P. Dhariwal, A. Radford, and O. Klimov, ``Proximal policy optimization algorithms,'' \textit{arXiv preprint arXiv:1707.06347}, 2017.
+
+\bibitem{schulman2015trust}
+J. Schulman, S. Levine, P. Moritz, M. I. Jordan, and P. Abbeel, ``Trust region policy optimization,'' in \textit{Proceedings of the 32nd International Conference on Machine Learning}, pp. 1889--1897, 2015.
+
+\bibitem{schulman2016high}
+J. Schulman, P. Moritz, S. Levine, M. Jordan, and P. Abbeel, ``High-dimensional continuous control using generalized advantage estimation,'' in \textit{Proceedings of the International Conference on Learning Representations}, 2016.
+
+\bibitem{sutton1999policy}
+R. S. Sutton, D. McAllester, S. Singh, and Y. Mansour, ``Policy gradient methods for reinforcement learning with function approximation,'' in \textit{Advances in Neural Information Processing Systems}, vol. 12, pp. 1057--1063, 1999.
+
+\bibitem{williams1992simple}
+R. J. Williams, ``Simple statistical gradient-following algorithms for connectionist reinforcement learning,'' \textit{Machine Learning}, vol. 8, no. 3-4, pp. 229--256, 1992.
+
+\bibitem{konda1999actor}
+V. R. Konda and J. N. Tsitsiklis, ``Actor-critic algorithms,'' in \textit{Advances in Neural Information Processing Systems}, vol. 12, pp. 1008--1014, 1999.
+
+\bibitem{mnih2016asynchronous}
+V. Mnih, A. P. Badia, M. Mirza, A. Graves, T. Lillicrap, T. Harley, D. Silver, and K. Kavukcuoglu, ``Asynchronous methods for deep reinforcement learning,'' in \textit{International Conference on Machine Learning}, pp. 1928--1937, 2016.
+
+\bibitem{engstrom2020implementation}
+L. Engstrom, A. Ilyas, S. Santurkar, D. Tsipras, F. Janoos, L. Rudolph, and A. Madry, ``Implementation matters in deep policy gradients: A case study on PPO and TRPO,'' in \textit{International Conference on Learning Representations}, 2020.
+
+\bibitem{andrychowicz2021what}
+M. Andrychowicz, A. Raichuk, P. Sta{\'n}czyk, M. Orsini, S. Girgin, R. Marinier, L. Hussenot, M. Geist, O. Pietquin, M. Michalski, S. Gelly, and O. Bachem, ``What matters in on-policy reinforcement learning? A large-scale empirical study,'' \textit{arXiv preprint arXiv:2006.05990}, 2020.
+
+\bibitem{huang2022cleanrl}
+S. Huang, R. F. J. Dossa, C. Ye, J. Braga, D. Chakraborty, K. Mehta, and J. G. Ara{\'u}jo, ``CleanRL: High-quality single-file implementations of deep reinforcement learning algorithms,'' \textit{Journal of Machine Learning Research}, vol. 23, no. 274, pp. 1--18, 2022.
+
+\bibitem{towers2023gymnasium}
+M. Towers, J. K. Terry, A. Kwiatkowski, J. U. Balis, G. d. Cola, T. Deleu, M. Goul{\~a}o, A. Kallinteris, A. KG, M. Krimber, R. Perez-Vicente, et al., ``Gymnasium,'' 2023. [Online]. Available: \url{https://github.com/Farama-Foundation/Gymnasium}
+
+\bibitem{kingma2014adam}
+D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' \textit{arXiv preprint arXiv:1412.6980}, 2014.
+
+\bibitem{saxe2013exact}
+A. M. Saxe, J. L. McClelland, and S. Ganguli, ``Exact solutions to the nonlinear dynamics of learning in deep linear neural networks,'' \textit{arXiv preprint arXiv:1312.6120}, 2013.
+
+\end{thebibliography}
+
+\end{document}

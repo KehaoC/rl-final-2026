@@ -1,0 +1,22 @@
+{
+  "param_name": "clip_ratio",
+  "param_values": [
+    "0.1",
+    "0.2",
+    "0.3"
+  ],
+  "results": {
+    "0.1": {
+      "mean_reward": 372.8999938964844,
+      "std_reward": 13.75
+    },
+    "0.2": {
+      "mean_reward": 443.04998779296875,
+      "std_reward": 10.25
+    },
+    "0.3": {
+      "mean_reward": 493.25,
+      "std_reward": 3.04998779296875
+    }
+  }
+}
